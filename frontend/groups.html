@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NeuralPrep — Study Groups</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<link rel="manifest" href="manifest.json"/>
+<style>
+:root{
+  --bg:#05060f;--surface:rgba(255,255,255,0.04);--surface2:rgba(255,255,255,0.08);
+  --border:rgba(255,255,255,0.09);--accent:#6c63ff;--accent2:#00d9c0;--accent3:#ff6b6b;
+  --success:#00e676;--warning:#ffa000;--danger:#ff1744;--text:#e8e9f3;--muted:#8b8dab;
+}
+[data-theme="light"]{--bg:#f0f1fa;--surface:rgba(0,0,0,0.04);--surface2:rgba(0,0,0,0.08);--border:rgba(0,0,0,0.1);--text:#0d0e1f;--muted:#6b6d8a;}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(500px 400px at 10% 10%,rgba(108,99,255,.22),transparent 70%),
+  radial-gradient(500px 400px at 90% 80%,rgba(0,217,192,.15),transparent 70%);}
+nav{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1.5rem;background:rgba(5,6,15,.85);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;flex-wrap:wrap;gap:.5rem;}
+[data-theme="light"] nav{background:rgba(240,241,250,.9);}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.25rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none;}
+.nav-right{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;}
+.nav-right a{color:var(--muted);text-decoration:none;font-size:.83rem;padding:.3rem .5rem;}
+.nav-right a:hover{color:var(--text);}
+.page{max-width:1000px;margin:0 auto;padding:1.5rem 1rem 4rem;}
+h1,h2,h3{font-family:'Syne',sans-serif;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.3rem;backdrop-filter:blur(14px);margin-bottom:1rem;}
+.hero{background:linear-gradient(135deg,rgba(108,99,255,.14),rgba(0,217,192,.07));border:1px solid rgba(108,99,255,.25);border-radius:20px;padding:1.6rem;margin-bottom:1.2rem;}
+.hero h1{font-size:clamp(1.4rem,4vw,2rem);margin-bottom:.4rem;}
+.hero p{color:var(--muted);font-size:.9rem;line-height:1.6;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+@media(max-width:700px){.grid2{grid-template-columns:1fr;}}
+label{display:block;font-size:.78rem;color:var(--muted);margin:.7rem 0 .25rem;}
+input,select{width:100%;padding:.7rem .9rem;background:var(--surface2);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:inherit;font-size:.92rem;outline:none;}
+input:focus{border-color:var(--accent);}
+input.code{text-transform:uppercase;letter-spacing:.35em;text-align:center;font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;}
+.btn{border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:.88rem;padding:.7rem 1.1rem;border-radius:11px;color:#fff;background:linear-gradient(135deg,var(--accent),#8b5cf6);transition:.2s;}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.1);}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn.red{background:rgba(255,23,68,.15);color:var(--danger);border:1px solid rgba(255,23,68,.3);}
+.btn.sm{padding:.4rem .7rem;font-size:.76rem;}
+.btn.full{width:100%;margin-top:1rem;}
+.note{font-size:.78rem;color:var(--muted);line-height:1.5;margin-top:.6rem;}
+.err{color:var(--danger);font-size:.82rem;margin-top:.6rem;min-height:1em;}
+
+/* group header */
+.ghead{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;}
+.codebox{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;}
+.codechip{font-family:'Syne',sans-serif;font-weight:800;letter-spacing:.3em;font-size:1.3rem;background:rgba(108,99,255,.15);border:1px dashed var(--accent);padding:.35rem .9rem;border-radius:12px;color:var(--accent);}
+.stats{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem;}
+.stat{background:var(--surface2);border-radius:12px;padding:.5rem .9rem;font-size:.78rem;color:var(--muted);}
+.stat b{display:block;font-family:'Syne',sans-serif;font-size:1.15rem;color:var(--text);}
+
+/* tabs */
+.tabs{display:flex;gap:.4rem;margin-bottom:1rem;overflow-x:auto;padding-bottom:2px;}
+.tab{flex:1;min-width:max-content;padding:.65rem 1rem;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:inherit;font-weight:600;font-size:.85rem;cursor:pointer;}
+.tab.on{background:linear-gradient(135deg,var(--accent),#8b5cf6);color:#fff;border-color:transparent;}
+.pane{display:none;}.pane.on{display:block;}
+
+/* members */
+.mem{border:1px solid var(--border);border-radius:14px;padding:.9rem;margin-bottom:.7rem;background:var(--surface);}
+.mem.me{border-color:var(--accent);}
+.mrow{display:flex;align-items:center;gap:.7rem;}
+.rank{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.8rem;background:var(--surface2);flex:none;}
+.rank.r1{background:#ffd54a;color:#3a2c00;}.rank.r2{background:#cfd8dc;color:#222;}.rank.r3{background:#d7a07a;color:#2b1707;}
+.mname{font-weight:700;overflow-wrap:anywhere;}
+.mname small{color:var(--muted);font-weight:400;font-size:.72rem;margin-left:.3rem;}
+.avg{margin-left:auto;font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;flex:none;}
+.badges{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.55rem;}
+.badge{font-size:.7rem;padding:.15rem .55rem;border-radius:20px;background:rgba(0,230,118,.12);color:var(--success);border:1px solid rgba(0,230,118,.25);}
+.bar{height:7px;background:var(--surface2);border-radius:6px;overflow:hidden;flex:1;}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .5s;}
+.srow{display:flex;align-items:center;gap:.6rem;font-size:.78rem;margin-top:.4rem;}
+.srow span:first-child{width:90px;flex:none;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.srow span:last-child{width:36px;text-align:right;flex:none;}
+
+/* strengths */
+.sub{margin-bottom:1rem;}
+.sub h3{font-size:1rem;margin-bottom:.5rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;}
+.crown{font-size:.74rem;font-family:'DM Sans',sans-serif;background:rgba(255,213,74,.15);color:#ffd54a;border:1px solid rgba(255,213,74,.3);padding:.15rem .6rem;border-radius:20px;}
+[data-theme="light"] .crown{color:#8a6500;}
+.help{font-size:.78rem;color:var(--muted);margin-top:.4rem;}
+
+/* files */
+.drop{border:2px dashed var(--border);border-radius:14px;padding:1.2rem;text-align:center;color:var(--muted);font-size:.85rem;cursor:pointer;margin-bottom:1rem;}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--text);}
+.file{display:flex;align-items:center;gap:.7rem;padding:.7rem 0;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.file:last-child{border:none;}
+.fname{flex:1;min-width:160px;overflow-wrap:anywhere;font-weight:500;}
+.fname small{display:block;color:var(--muted);font-size:.72rem;font-weight:400;}
+.empty{color:var(--muted);text-align:center;padding:1.2rem;font-size:.87rem;}
+.toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%) translateY(120px);background:var(--surface2);backdrop-filter:blur(20px);border:1px solid var(--border);padding:.7rem 1.2rem;border-radius:12px;font-size:.85rem;z-index:99;transition:.3s;max-width:90vw;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.myplan{font-size:.8rem;color:var(--muted);margin-top:.8rem;}
+.hidden{display:none!important;}
+</style>
+<script src="nav.js"></script>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo">NeuralPrep</a>
+  <div class="nav-right">
+    <a href="planner.html">Planner</a><a href="results.html">Results</a><a href="features.html">Features</a><a href="dashboard.html">Dashboard</a>
+    <button class="btn ghost sm" onclick="toggleTheme()">🌓</button>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- ============ JOIN / CREATE ============ -->
+  <div id="entry">
+    <div class="hero">
+      <h1>👥 Study Groups</h1>
+      <p>Make a group, share the code with friends, swap notes, see everyone's progress and find out who is strongest in each subject — so you know who to ask for help. Your subject scores come from your latest plan.</p>
+    </div>
+
+    <div class="card">
+      <h3>Your details</h3>
+      <div class="grid2">
+        <div><label for="myName">Your name</label><input id="myName" maxlength="30" placeholder="e.g. Ravi Kumar"/></div>
+        <div><label for="myBranch">Branch (optional)</label><input id="myBranch" maxlength="20" placeholder="CSE"/></div>
+      </div>
+      <div class="myplan" id="planInfo"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>➕ Create a group</h3>
+        <label for="gName">Group name</label>
+        <input id="gName" maxlength="40" placeholder="e.g. CSE-A Finals Squad"/>
+        <button class="btn full" id="createBtn" onclick="createGroup()">Create group</button>
+        <div class="err" id="createErr"></div>
+      </div>
+      <div class="card">
+        <h3>🔑 Join with a code</h3>
+        <label for="jCode">6-character group code</label>
+        <input id="jCode" class="code" maxlength="6" placeholder="ABC123" autocomplete="off"/>
+        <button class="btn full" id="joinBtn" onclick="joinGroup()">Join group</button>
+        <div class="err" id="joinErr"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ GROUP ROOM ============ -->
+  <div id="room" class="hidden">
+    <div class="card">
+      <div class="ghead">
+        <div>
+          <h2 id="rName" style="overflow-wrap:anywhere"></h2>
+          <div class="note" id="rSub"></div>
+        </div>
+        <div class="codebox">
+          <span class="codechip" id="rCode"></span>
+          <button class="btn ghost sm" onclick="copyCode()">📋 Copy</button>
+          <button class="btn ghost sm" onclick="shareCode()">📤 Invite</button>
+        </div>
+      </div>
+      <div class="stats" id="rStats"></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-pane="pProgress">📊 Progress</button>
+      <button class="tab" data-pane="pStrength">🏅 Who's strong</button>
+      <button class="tab" data-pane="pFiles">📁 Files</button>
+    </div>
+
+    <div class="pane on" id="pProgress"></div>
+    <div class="pane" id="pStrength"></div>
+    <div class="pane" id="pFiles">
+      <div class="card">
+        <div class="drop" id="drop">📎 Click or drop a file here to share it<br/><small id="limitTxt"></small></div>
+        <input type="file" id="fileIn" class="hidden"/>
+        <div id="fileList"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+      <button class="btn ghost" onclick="syncProgress(true)">🔄 Update my progress from latest plan</button>
+      <button class="btn red" onclick="leaveGroup()">Leave group</button>
+    </div>
+    <div class="note" id="syncNote"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '/api/studygroup';
+const KEY = 'studyGroupSession';           // {code, token}
+let sess = null, view = null, timer = null, busy = false;
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const colorFor = p => p >= 75 ? 'var(--success)' : p >= 45 ? 'var(--warning)' : 'var(--danger)';
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2600); }
+function toggleTheme(){ const h=document.documentElement; h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('theme',h.dataset.theme);}catch(e){} }
+(function(){ try{ const t=localStorage.getItem('theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){} })();
+const fmtSize = b => b < 1024 ? b+' B' : b < 1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(1)+' MB';
+const ago = t => { const s=Math.max(0,(Date.now()-t)/1000|0); return s<60?'just now':s<3600?(s/60|0)+' min ago':s<86400?(s/3600|0)+' h ago':(s/86400|0)+' d ago'; };
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({}, opts.headers, sess ? {'x-member-token': sess.token} : {});
+  let r;
+  try { r = await fetch(API + path, opts); } catch(e) { throw new Error('Cannot reach the server. Check your internet.'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.error || 'Something went wrong.'); e.status = r.status; throw e; }
+  return data;
+}
+const post = (path, body) => api(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+
+/* my subjects come from the latest plan made on the Planner/Results pages */
+function mySubjects() {
+  try {
+    const plan = JSON.parse(sessionStorage.getItem('planResult') || localStorage.getItem('lastPlanSubjects') || 'null');
+    const list = (plan && plan.predictions) || [];
+    const subs = list.map(p => ({ name: p.subject, pct: Math.round(p.predicted / (p.maxMark || 100) * 100) }));
+    if (subs.length) { try{ localStorage.setItem('lastPlanSubjects', JSON.stringify({predictions:list})); }catch(e){} }
+    return subs;
+  } catch(e) { return []; }
+}
+
+/* ---------- entry screen ---------- */
+function loadDetails() {
+  try {
+    const p = JSON.parse(localStorage.getItem('studentProfile') || '{}');
+    $('myName').value = localStorage.getItem('sgName') || p.name || '';
+    $('myBranch').value = p.branch || '';
+  } catch(e) {}
+  const n = mySubjects().length;
+  $('planInfo').innerHTML = n
+    ? '✅ Your latest plan has <b>' + n + ' subjects</b>. They will be shared with the group so everyone can compare.'
+    : '⚠️ No plan found yet. <a href="planner.html" style="color:var(--accent)">Make a study plan first</a> so your subject scores can be shown (you can still join now and update later).';
+}
+function details() {
+  const name = $('myName').value.trim();
+  if (!name) { $('myName').focus(); return null; }
+  try { localStorage.setItem('sgName', name); } catch(e) {}
+  return { name, branch: $('myBranch').value.trim(), subjects: mySubjects() };
+}
+async function createGroup() {
+  $('createErr').textContent = '';
+  const d = details(); if (!d) { $('createErr').textContent = 'Enter your name first.'; return; }
+  const groupName = $('gName').value.trim(); if (!groupName) { $('createErr').textContent = 'Enter a group name.'; return; }
+  $('createBtn').disabled = true;
+  try { const r = await post('/create', { ...d, groupName }); enter(r); }
+  catch(e) { $('createErr').textContent = e.message; }
+  $('createBtn').disabled = false;
+}
+async function joinGroup() {
+  $('joinErr').textContent = '';
+  const d = details(); if (!d) { $('joinErr').textContent = 'Enter your name first.'; return; }
+  const code = $('jCode').value.trim().toUpperCase(); if (code.length < 4) { $('joinErr').textContent = 'Enter the group code.'; return; }
+  $('joinBtn').disabled = true;
+  try {
+    // If this browser is already in this group, send its token so the server re-uses that membership.
+    const saved = (sess && sess.code === code) ? { token: sess.token } : {};
+    const r = await post('/join', { ...d, code, ...saved }); enter(r);
+  }
+  catch(e) { $('joinErr').textContent = e.message; }
+  $('joinBtn').disabled = false;
+}
+function enter(r) {
+  sess = { code: r.code, token: r.token };
+  try { localStorage.setItem(KEY, JSON.stringify(sess)); } catch(e) {}
+  history.replaceState(null, '', '?code=' + r.code);
+  showRoom();
+}
+
+/* ---------- room ---------- */
+async function showRoom() {
+  $('entry').classList.add('hidden'); $('room').classList.remove('hidden');
+  await refresh();
+  clearInterval(timer);
+  timer = setInterval(() => { if (!document.hidden) refresh(); }, 10000);
+}
+async function refresh() {
+  if (busy || !sess) return; busy = true;
+  try { view = await api('/' + sess.code); render(); }
+  catch(e) {
+    if (e.status === 404 || e.status === 401) { toast('This group is no longer available.'); resetSession(); }
+  }
+  busy = false;
+}
+function resetSession() {
+  clearInterval(timer); sess = null; view = null;
+  try { localStorage.removeItem(KEY); } catch(e) {}
+  history.replaceState(null, '', location.pathname);
+  $('room').classList.add('hidden'); $('entry').classList.remove('hidden'); loadDetails();
+}
+function render() {
+  const v = view;
+  $('rName').textContent = v.name;
+  $('rCode').textContent = v.code;
+  $('rSub').textContent = v.members.length + ' student' + (v.members.length === 1 ? '' : 's') + ' · share the code so friends can join';
+  $('rStats').innerHTML =
+    '<div class="stat"><b>' + v.members.length + '</b>Students</div>' +
+    '<div class="stat"><b>' + v.groupAvg + '%</b>Group average</div>' +
+    '<div class="stat"><b>' + v.strengths.length + '</b>Subjects</div>' +
+    '<div class="stat"><b>' + v.files.length + '</b>Files shared</div>';
+  renderProgress(); renderStrengths(); renderFiles();
+}
+function renderProgress() {
+  $('pProgress').innerHTML = view.members.map((m, i) => {
+    const bars = m.subjects.length ? m.subjects.map(s =>
+      '<div class="srow"><span title="' + esc(s.name) + '">' + esc(s.name) + '</span><div class="bar"><i style="width:' + s.pct + '%;background:' + colorFor(s.pct) + '"></i></div><span>' + s.pct + '%</span></div>'
+    ).join('') : '<div class="note">No subjects shared yet — this student has not made a plan.</div>';
+    const strong = m.strongIn.map(s => '<span class="badge">⭐ Strong in ' + esc(s) + '</span>').join('');
+    return '<div class="mem' + (m.isMe ? ' me' : '') + '">' +
+      '<div class="mrow"><div class="rank ' + (i < 3 ? 'r' + (i + 1) : '') + '">' + (i + 1) + '</div>' +
+      '<div class="mname">' + esc(m.name) + (m.isMe ? '<small>(you)</small>' : '') + (m.isOwner ? '<small>👑 owner</small>' : '') + (m.branch ? '<small>' + esc(m.branch) + '</small>' : '') + '</div>' +
+      '<div class="avg" style="color:' + colorFor(m.avg) + '">' + m.avg + '%</div></div>' +
+      (strong ? '<div class="badges">' + strong + '</div>' : '') + bars + '</div>';
+  }).join('');
+}
+function renderStrengths() {
+  if (!view.strengths.length) { $('pStrength').innerHTML = '<div class="card empty">No subject scores yet. Members need to create a study plan first.</div>'; return; }
+  $('pStrength').innerHTML = '<div class="card">' + view.strengths.map(s => {
+    const rows = s.ranking.map(e =>
+      '<div class="srow"><span title="' + esc(e.name) + '">' + esc(e.name) + '</span><div class="bar"><i style="width:' + e.pct + '%;background:' + colorFor(e.pct) + '"></i></div><span>' + e.pct + '%</span></div>').join('');
+    const crown = s.compared ? '<span class="crown">🏆 ' + esc(s.strongest.join(' & ')) + ' · ' + s.strongestPct + '%</span>'
+                             : '<span class="crown" style="color:var(--muted);border-color:var(--border);background:none">only ' + esc(s.ranking[0].name) + ' has this subject</span>';
+    const help = s.compared && s.needsHelp ? '<div class="help">💡 ' + esc(s.needsHelp) + ' (' + s.needsHelpPct + '%) can ask ' + esc(s.strongest[0]) + ' for help in ' + esc(s.name) + '.</div>' : '';
+    return '<div class="sub"><h3>' + esc(s.name) + ' ' + crown + '</h3>' + rows + help + '</div>';
+  }).join('') + '<div class="note">Subjects are matched by name (Maths = maths). Scores are the predicted percentage from each student\'s plan.</div></div>';
+}
+function renderFiles() {
+  $('limitTxt').textContent = 'Max ' + fmtSize(view.limits.maxFileBytes) + ' per file · ' + view.files.length + '/' + view.limits.maxFiles + ' files';
+  if (!view.files.length) { $('fileList').innerHTML = '<div class="empty">No files yet. Share notes, PDFs or question papers!</div>'; return; }
+  $('fileList').innerHTML = [...view.files].reverse().map(f =>
+    '<div class="file"><div class="fname">📄 ' + esc(f.name) + '<small>' + fmtSize(f.size) + ' · by ' + esc(f.uploaderName) + ' · ' + ago(f.at) + '</small></div>' +
+    '<button class="btn sm" data-dl="' + esc(f.id) + '" data-name="' + esc(f.name) + '">⬇ Download</button>' +
+    ((f.mine || view.me.isOwner) ? '<button class="btn red sm" data-del="' + esc(f.id) + '">Delete</button>' : '') + '</div>').join('');
+}
+
+/* ---------- actions ---------- */
+async function syncProgress(manual) {
+  const subs = mySubjects();
+  if (!subs.length) { if (manual) toast('No plan found. Make a study plan first.'); return; }
+  try { await post('/' + sess.code + '/progress', { subjects: subs }); if (manual) toast('✅ Progress updated'); await refresh(); }
+  catch(e) { if (manual) toast(e.message); }
+}
+async function uploadFile(file) {
+  if (!file) return;
+  if (file.size > view.limits.maxFileBytes) { toast('File too big (max ' + fmtSize(view.limits.maxFileBytes) + ').'); return; }
+  toast('Uploading…');
+  try {
+    await api('/' + sess.code + '/files?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+    toast('✅ File shared'); await refresh();
+  } catch(e) { toast(e.message); }
+}
+async function download(id, name) {
+  try {
+    const r = await fetch(API + '/' + sess.code + '/files/' + id, { headers: { 'x-member-token': sess.token } });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Download failed');
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch(e) { toast(e.message); }
+}
+async function copyCode() {
+  try { await navigator.clipboard.writeText(sess.code); toast('Code copied: ' + sess.code); }
+  catch(e) { toast('Your code is ' + sess.code); }
+}
+async function shareCode() {
+  const link = location.origin + location.pathname + '?code=' + sess.code;
+  const text = 'Join my study group "' + view.name + '" on NeuralPrep! Code: ' + sess.code + '\n' + link;
+  if (navigator.share) { try { await navigator.share({ title: 'NeuralPrep Study Group', text }); return; } catch(e) { if (e.name === 'AbortError') return; } }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+async function leaveGroup() {
+  if (!confirm('Leave this group? Your progress will be removed from it.')) return;
+  try { await post('/' + sess.code + '/leave', {}); } catch(e) {}
+  resetSession(); toast('You left the group.');
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === t.dataset.pane));
+}));
+$('fileList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.dl) download(b.dataset.dl, b.dataset.name);
+  if (b.dataset.del && confirm('Delete this file for everyone?'))
+    api('/' + sess.code + '/files/' + b.dataset.del, { method: 'DELETE' }).then(refresh).catch(err => toast(err.message));
+});
+const drop = $('drop');
+drop.addEventListener('click', () => $('fileIn').click());
+$('fileIn').addEventListener('change', e => { uploadFile(e.target.files[0]); e.target.value = ''; });
+['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => uploadFile(e.dataTransfer.files[0]));
+$('jCode').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(); });
+$('jCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinGroup(); });
+$('gName').addEventListener('keydown', e => { if (e.key === 'Enter') createGroup(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sess) refresh(); });
+
+(async function init() {
+  loadDetails();
+  const urlCode = (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  try { sess = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e) { sess = null; }
+  // saved session for the same group (or no code in the link) → go straight back in
+  if (sess && (!urlCode || urlCode === sess.code)) {
+    try { await api('/' + sess.code); await showRoom(); await syncProgress(false); return; } catch(e) { resetSession(); }
+  } else { sess = null; }
+  if (urlCode) $('jCode').value = urlCode;     // invite link pre-fills the code
+})();
+</script>
+</body>
+</html>

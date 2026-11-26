@@ -1,0 +1,30 @@
+{
+  "name": "neural-prep",
+  "version": "9.1.0",
+  "description": "Smart Exam Preparation Scheduler \u2014 Full Stack ML Web App",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "nodemon backend/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "keywords": [
+    "machine-learning",
+    "exam-scheduler",
+    "nodejs",
+    "express",
+    "pwa"
+  ],
+  "author": "NeuralPrep",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

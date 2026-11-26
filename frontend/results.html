@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>NeuralPrep — Your Results</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root{
+      --bg:#05060f;--bg2:#0b0d1e;
+      --surface:rgba(255,255,255,0.04);--surface2:rgba(255,255,255,0.07);
+      --border:rgba(255,255,255,0.08);
+      --accent:#6c63ff;--accent2:#00d9c0;--accent3:#ff6b6b;
+      --success:#00e676;--warning:#ffa000;--danger:#ff1744;
+      --text:#e8e9f3;--muted:#6b6d8a;--glow:rgba(108,99,255,0.35);
+    }
+    [data-theme="light"]{--bg:#f0f1fa;--bg2:#e4e6f7;--surface:rgba(0,0,0,0.04);--surface2:rgba(0,0,0,0.07);--border:rgba(0,0,0,0.08);--text:#0d0e1f;--muted:#7b7d9a;--glow:rgba(108,99,255,0.2);}
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);}
+    nav{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 3rem;background:rgba(5,6,15,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:0.5rem;}
+    [data-theme="light"] nav{background:rgba(240,241,250,0.9);}
+    .nav-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none;}
+    .nav-right{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;}
+    .nav-right a{color:var(--muted);text-decoration:none;font-size:0.85rem;transition:color 0.2s;}
+    .nav-right a:hover{color:var(--text);}
+    .theme-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:0.4rem 0.8rem;border-radius:20px;cursor:pointer;font-size:0.78rem;font-family:'DM Sans',sans-serif;transition:all 0.2s;}
+    .theme-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+    /* Color picker btn */
+    .color-picker-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:0.4rem 0.8rem;border-radius:20px;cursor:pointer;font-size:0.78rem;font-family:'DM Sans',sans-serif;transition:all 0.2s;display:flex;align-items:center;gap:0.4rem;}
+    .color-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);}
+
+    .page-wrap{max-width:1000px;margin:0 auto;padding:2.5rem 2rem 5rem;}
+    .page-header{margin-bottom:2rem;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;}
+    .page-header h1{font-family:'Syne',sans-serif;font-size:clamp(1.5rem,3vw,2rem);font-weight:800;letter-spacing:-0.5px;}
+    .page-header p{color:var(--muted);font-size:0.88rem;margin-top:0.3rem;}
+    .header-actions{display:flex;gap:0.6rem;flex-wrap:wrap;}
+
+    /* Action buttons */
+    .btn-action{display:inline-flex;align-items:center;gap:0.4rem;padding:0.65rem 1.2rem;border-radius:10px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.82rem;font-weight:600;transition:all 0.2s;}
+    .btn-pdf{background:linear-gradient(135deg,var(--accent2),#00bfa5);color:#000;}
+    .btn-pdf:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,217,192,0.3);}
+    .btn-dashboard{background:linear-gradient(135deg,var(--accent),#9b59b6);color:#fff;text-decoration:none;}
+    .btn-dashboard:hover{transform:translateY(-2px);box-shadow:0 6px 20px var(--glow);}
+    .btn-share{background:rgba(0,217,192,0.12);border:1px solid rgba(0,217,192,0.3);color:var(--accent2);}
+    .btn-share:hover{background:rgba(0,217,192,0.2);}
+    .btn-tts{background:rgba(108,99,255,0.12);border:1px solid rgba(108,99,255,0.3);color:var(--accent);}
+    .btn-tts:hover{background:rgba(108,99,255,0.2);}
+    .btn-tts.speaking{background:rgba(255,107,107,0.15);border-color:rgba(255,107,107,0.4);color:var(--accent3);animation:pulse 1s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}
+    .btn-compare{background:rgba(255,160,0,0.12);border:1px solid rgba(255,160,0,0.3);color:#ffa000;}
+    .btn-compare:hover{background:rgba(255,160,0,0.2);}
+    .btn-whatsapp{background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.3);color:#25d366;}
+    .btn-whatsapp:hover{background:rgba(37,211,102,0.2);}
+
+    /* Alert */
+    .alert-banner{border-radius:14px;padding:1rem 1.3rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem;font-weight:600;}
+    .alert-banner.danger{background:rgba(255,23,68,0.08);border:1px solid rgba(255,23,68,0.25);color:var(--danger);}
+    .alert-banner.success{background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.25);color:var(--success);}
+    .alert-subjects{font-size:0.82rem;opacity:0.8;font-weight:400;margin-top:0.2rem;}
+
+    /* Quote */
+    .result-quote{background:linear-gradient(135deg,rgba(108,99,255,0.08),rgba(0,217,192,0.08));border:1px solid rgba(108,99,255,0.15);border-radius:12px;padding:0.9rem 1.3rem;margin-bottom:1.5rem;font-size:0.87rem;color:var(--muted);font-style:italic;text-align:center;}
+
+    /* Scores */
+    .scores-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem;}
+    .score-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.2rem;text-align:center;transition:all 0.3s;position:relative;overflow:hidden;}
+    .score-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+    .score-card.critical::before{background:var(--danger);}
+    .score-card.average::before{background:var(--warning);}
+    .score-card.excellent::before{background:var(--success);}
+    .score-card:hover{transform:translateY(-4px);}
+    .score-card.critical{animation:vibrate 0.4s infinite;}
+    @keyframes vibrate{0%,100%{transform:translate(0)}25%{transform:translate(1px,1px)}75%{transform:translate(-1px,-1px)}}
+    .score-card.critical:hover{animation:none;transform:translateY(-4px);}
+    .score-dot{width:8px;height:8px;border-radius:50%;margin:0 auto 0.5rem;}
+    .score-subject{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:700;margin-bottom:0.3rem;}
+    .score-num{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;line-height:1;}
+    .score-max{font-size:0.72rem;color:var(--muted);margin-top:0.15rem;}
+    .score-badge{display:inline-block;padding:0.15rem 0.5rem;border-radius:5px;font-size:0.65rem;font-weight:600;margin-top:0.4rem;}
+    .critical .score-badge{background:rgba(255,23,68,0.15);color:var(--danger);}
+    .average .score-badge{background:rgba(255,160,0,0.15);color:var(--warning);}
+    .excellent .score-badge{background:rgba(0,230,118,0.15);color:var(--success);}
+
+    /* Chart */
+    .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.8rem;margin-bottom:1.5rem;}
+    .chart-title{font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.2rem;font-size:0.95rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;}
+    .chart-wrap{position:relative;height:260px;}
+
+    /* ===== COMPARE TABLE ===== */
+    .compare-section{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.8rem;margin-bottom:1.5rem;display:none;}
+    .compare-section.show{display:block;}
+    .compare-table{width:100%;border-collapse:collapse;margin-top:1rem;}
+    .compare-table th{text-align:left;padding:0.7rem 1rem;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);border-bottom:1px solid var(--border);font-weight:600;}
+    .compare-table td{padding:0.75rem 1rem;font-size:0.88rem;border-bottom:1px solid var(--border);}
+    .compare-table tr:last-child td{border-bottom:none;}
+    .compare-table tr:hover td{background:var(--surface2);}
+    .compare-bar{height:6px;border-radius:3px;margin-top:4px;}
+    .rank-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:0.72rem;font-weight:700;}
+    .rank-1{background:rgba(255,215,0,0.2);color:gold;}
+    .rank-2{background:rgba(192,192,192,0.2);color:silver;}
+    .rank-3{background:rgba(205,127,50,0.2);color:#cd7f32;}
+
+    /* Roadmap */
+    .section-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+    /* time-config removed — using timetable inline selects */
+
+    /* ===== SHARE CARD ===== */
+    .share-card-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);z-index:9999;display:none;align-items:center;justify-content:center;padding:1rem;}
+    .share-card-overlay.show{display:flex;}
+    .share-card-box{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:2rem;max-width:500px;width:100%;}
+    .share-card-box h3{font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.5rem;}
+    #shareCard{background:linear-gradient(135deg,#0b0d1e,#12103a);border-radius:16px;padding:1.8rem;position:relative;overflow:hidden;}
+    #shareCard::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at 40% 40%,rgba(108,99,255,0.15),transparent 60%);pointer-events:none;}
+    .sc-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;background:linear-gradient(135deg,#6c63ff,#00d9c0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:1rem;}
+    .sc-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:#e8e9f3;margin-bottom:0.4rem;}
+    .sc-subtitle{font-size:0.78rem;color:#6b6d8a;margin-bottom:1.2rem;}
+    .sc-scores{display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;}
+    .sc-score-item{background:rgba(255,255,255,0.06);border-radius:8px;padding:0.4rem 0.7rem;font-size:0.78rem;color:#e8e9f3;}
+    .sc-score-item span{font-family:'Syne',sans-serif;font-weight:700;}
+    .sc-footer{font-size:0.72rem;color:#6b6d8a;border-top:1px solid rgba(255,255,255,0.08);padding-top:0.8rem;margin-top:0.5rem;}
+    .sc-actions{display:flex;gap:0.75rem;margin-top:1.2rem;flex-wrap:wrap;}
+    .btn-download-card{flex:1;padding:0.7rem;background:linear-gradient(135deg,var(--accent),#9b59b6);color:#fff;border:none;border-radius:10px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:600;transition:all 0.2s;}
+    .btn-download-card:hover{transform:translateY(-2px);}
+    .btn-close-card{padding:0.7rem 1.2rem;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:10px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.85rem;transition:all 0.2s;}
+
+    /* Color picker modal */
+    .color-modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);z-index:9999;display:none;align-items:center;justify-content:center;}
+    .color-modal.show{display:flex;}
+    .color-modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:2rem;max-width:380px;width:90%;}
+    .color-modal-box h3{font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1.5rem;}
+    .color-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:0.75rem;margin-bottom:1.5rem;}
+    .color-preset{width:100%;aspect-ratio:1;border-radius:12px;cursor:pointer;border:3px solid transparent;transition:all 0.2s;}
+    .color-preset:hover,.color-preset.active{border-color:#fff;transform:scale(1.1);}
+    .color-custom-row{display:flex;align-items:center;gap:0.75rem;}
+    .color-custom-row label{font-size:0.85rem;color:var(--muted);}
+    .color-custom-row input[type="color"]{width:48px;height:38px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;padding:2px;}
+    .btn-close-color{width:100%;margin-top:1.2rem;padding:0.75rem;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:10px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.88rem;transition:all 0.2s;}
+    .btn-close-color:hover{border-color:var(--accent);color:var(--accent);}
+
+    /* Notification banner */
+    .notif-banner{background:rgba(108,99,255,0.08);border:1px solid rgba(108,99,255,0.2);border-radius:12px;padding:0.8rem 1.2rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;}
+    .notif-left{display:flex;align-items:center;gap:0.6rem;font-size:0.85rem;}
+    .btn-allow-notif{background:var(--accent);color:#fff;border:none;padding:0.4rem 1rem;border-radius:8px;font-size:0.8rem;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;transition:all 0.2s;}
+    .btn-allow-notif:hover{background:#5a52e0;}
+    .btn-dismiss-notif{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:0.2rem;}
+
+    /* TTS progress */
+    .tts-bar{background:rgba(108,99,255,0.1);border:1px solid rgba(108,99,255,0.2);border-radius:10px;padding:0.7rem 1rem;margin-bottom:1rem;display:none;align-items:center;gap:0.75rem;}
+    .tts-bar.show{display:flex;}
+    .tts-subject{font-size:0.85rem;font-weight:600;color:var(--accent);}
+    .tts-progress{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+    .tts-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width 0.3s;}
+
+    .btn-back{display:inline-flex;align-items:center;gap:0.5rem;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:0.7rem 1.3rem;border-radius:10px;text-decoration:none;font-size:0.88rem;font-weight:500;transition:all 0.2s;}
+    .btn-back:hover{border-color:var(--accent);color:var(--accent);}
+
+    .loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:1.5rem;}
+    .loader-ring{width:56px;height:56px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);animation:spin 0.8s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loader-text{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;}
+    .loader-sub{color:var(--muted);font-size:0.82rem;}
+
+    @media(max-width:600px){nav{padding:1rem;}.page-wrap{padding:1.5rem 1rem 4rem;}.header-actions{flex-wrap:wrap;}}
+  </style>
+  <link rel="stylesheet" href="mobile.css"/>
+  <link rel="manifest" href="manifest.json"/>
+  <meta name="theme-color" content="#6c63ff"/>
+<script src="nav.js"></script>
+</head>
+<body>
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loader-ring"></div>
+    <div class="loader-text">Analyzing your data...</div>
+    <div class="loader-sub">ML model is calculating predictions</div>
+  </div>
+
+  <nav>
+    <a href="index.html" class="nav-logo">NeuralPrep</a>
+    <div class="nav-right">
+      <a href="planner.html">← Planner</a>
+      <a href="features.html">⚡ Features</a>
+      <a href="dashboard.html">📈 Dashboard</a>
+      <a href="groups.html">👥 Groups</a>
+      <button class="color-picker-btn" onclick="openColorPicker()">🎨 <span class="color-dot"></span></button>
+      <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+    </div>
+  </nav>
+
+  <!-- Color Picker Modal -->
+  <div class="color-modal" id="colorModal">
+    <div class="color-modal-box">
+      <h3>🎨 Choose Accent Color</h3>
+      <div class="color-presets" id="colorPresets"></div>
+      <div class="color-custom-row">
+        <label>Custom color:</label>
+        <input type="color" id="customColorPicker" value="#6c63ff" oninput="applyAccentColor(this.value)"/>
+      </div>
+      <button class="btn-close-color" onclick="closeColorPicker()">Done ✓</button>
+    </div>
+  </div>
+
+  <!-- Share Card Overlay -->
+  <div class="share-card-overlay" id="shareOverlay">
+    <div class="share-card-box">
+      <h3>📸 Share Your Results</h3>
+      <div id="shareCard">
+        <div class="sc-logo">NeuralPrep</div>
+        <div class="sc-title" id="scTitle">My Study Plan Results</div>
+        <div class="sc-subtitle" id="scSubtitle">Semester Exam · Normal Mode</div>
+        <div class="sc-scores" id="scScores"></div>
+        <div class="sc-footer">Generated by NeuralPrep — Smart Exam Scheduler · neuralprep.onrender.com</div>
+      </div>
+      <div class="sc-actions">
+        <button class="btn-download-card" onclick="downloadShareCard()">⬇️ Download Image</button>
+        <button class="btn-close-card" onclick="closeShareCard()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-wrap" id="mainContent" style="display:none">
+    <div class="page-header">
+      <div>
+        <h1>📊 Your Study Plan</h1>
+        <p id="planSubtitle">Personalized roadmap based on your marks</p>
+      </div>
+      <div class="header-actions">
+        <a href="dashboard.html" class="btn-action btn-dashboard">📈 Dashboard</a>
+        <button class="btn-action btn-compare" onclick="toggleCompare()">📊 Compare</button>
+        <button class="btn-action btn-tts" id="ttsBtn" onclick="toggleTTS()">🔊 Read Aloud</button>
+        <button class="btn-action btn-share" onclick="openShareCard()">📸 Share</button>
+        <button class="btn-action btn-whatsapp" onclick="shareWhatsApp()">💬 WhatsApp</button>
+        <button class="btn-action btn-pdf" onclick="downloadPDF()">📄 PDF</button>
+      </div>
+    </div>
+
+    <!-- Notification Banner -->
+    <div class="notif-banner" id="notifBanner">
+      <div class="notif-left">🔔 <span>Enable notifications to get study reminders and exam alerts!</span></div>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <button class="btn-allow-notif" onclick="enableNotifications()">Allow</button>
+        <button class="btn-dismiss-notif" onclick="dismissNotifBanner()">✕</button>
+      </div>
+    </div>
+
+    <!-- TTS Progress Bar -->
+    <div class="tts-bar" id="ttsBar">
+      <span>🔊</span>
+      <div style="flex:1">
+        <div class="tts-subject" id="ttsCurrentSubject">Reading roadmap...</div>
+        <div class="tts-progress"><div class="tts-progress-fill" id="ttsProgressFill" style="width:0%"></div></div>
+      </div>
+      <button onclick="stopTTS()" style="background:none;border:none;color:var(--accent3);cursor:pointer;font-size:1.1rem;">⏹</button>
+    </div>
+
+    <div id="alertBanner" class="alert-banner"></div>
+    <div class="result-quote" id="resultQuote"></div>
+
+    <div class="scores-grid" id="scoresGrid"></div>
+
+    <!-- Compare Table -->
+    <div class="compare-section" id="compareSection">
+      <div class="chart-title">📊 Subject Comparison</div>
+      <table class="compare-table" id="compareTable">
+        <thead><tr><th>Rank</th><th>Subject</th><th>Score</th><th>Performance</th><th>Status</th></tr></thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        <span>📈 Predicted Score Overview</span>
+        <div style="display:flex;gap:0.5rem;">
+          <button onclick="switchChart('bar')" id="btnBar" style="background:var(--accent);color:#fff;border:none;padding:0.3rem 0.7rem;border-radius:6px;cursor:pointer;font-size:0.75rem;transition:all 0.2s;">Bar</button>
+          <button onclick="switchChart('radar')" id="btnRadar" style="background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:0.3rem 0.7rem;border-radius:6px;cursor:pointer;font-size:0.75rem;transition:all 0.2s;">Radar</button>
+          <button onclick="switchChart('doughnut')" id="btnDoughnut" style="background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:0.3rem 0.7rem;border-radius:6px;cursor:pointer;font-size:0.75rem;transition:all 0.2s;">Pie</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="scoreChart"></canvas></div>
+    </div>
+
+    <!-- ===== SMART TIMETABLE MAKER (replaces Study Roadmap) ===== -->
+    <div class="chart-card" id="timetableSection" style="margin-bottom:1.5rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.2rem;">
+        <div class="chart-title" style="margin-bottom:0;">📅 Smart Study Timetable</div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+          <!-- View switcher -->
+          <div style="display:flex;gap:0;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:3px;">
+            <button class="btn-action" id="tvDaily" onclick="switchTTView('daily')" style="background:linear-gradient(135deg,var(--accent),#9b59b6);color:#fff;border-radius:6px;padding:0.35rem 0.8rem;font-size:0.75rem;">📆 Daily</button>
+            <button class="btn-action" id="tvDeadline" onclick="switchTTView('deadline')" style="background:transparent;border:none;color:var(--muted);border-radius:6px;padding:0.35rem 0.8rem;font-size:0.75rem;cursor:pointer;">🎯 Deadline</button>
+            <button class="btn-action" id="tvHourly" onclick="switchTTView('hourly')" style="background:transparent;border:none;color:var(--muted);border-radius:6px;padding:0.35rem 0.8rem;font-size:0.75rem;cursor:pointer;">⏰ Hourly</button>
+          </div>
+          <!-- Study time pickers -->
+          <select id="startTime" onchange="rebuildTimetable()" style="padding:0.35rem 0.6rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.76rem;cursor:pointer;outline:none;"></select>
+          <select id="endTime" onchange="rebuildTimetable()" style="padding:0.35rem 0.6rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.76rem;cursor:pointer;outline:none;"></select>
+          <!-- Exam date for deadline mode -->
+          <input type="date" id="ttExamDate" onchange="rebuildTimetable()" style="padding:0.35rem 0.6rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.76rem;outline:none;display:none;"/>
+          <!-- PDF export -->
+          <button class="btn-action btn-pdf" onclick="exportTimetablePDF()" style="font-size:0.75rem;padding:0.4rem 0.85rem;">📄 PDF</button>
+          <!-- Full timetable page link -->
+          <a href="timetable.html" class="btn-action btn-dashboard" style="font-size:0.75rem;padding:0.4rem 0.85rem;text-decoration:none;">🗓️ Full View</a>
+        </div>
+      </div>
+      <!-- Timetable output -->
+      <div id="ttOutput" style="display:flex;flex-direction:column;gap:0.6rem;"></div>
+      <!-- Legend -->
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:0.9rem;padding:0.6rem 0.9rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;">
+        <div style="display:flex;align-items:center;gap:0.35rem;font-size:0.74rem;color:var(--muted);"><div style="width:8px;height:8px;border-radius:50%;background:var(--danger)"></div>Critical (most time)</div>
+        <div style="display:flex;align-items:center;gap:0.35rem;font-size:0.74rem;color:var(--muted);"><div style="width:8px;height:8px;border-radius:50%;background:var(--warning)"></div>Average (moderate)</div>
+        <div style="display:flex;align-items:center;gap:0.35rem;font-size:0.74rem;color:var(--muted);"><div style="width:8px;height:8px;border-radius:50%;background:var(--success)"></div>Excellent (less time)</div>
+      </div>
+    </div>
+
+    <a href="planner.html" class="btn-back">← Edit My Plan</a>
+  </div>
+
+  <script>
+    // ===== THEME =====
+    function toggleTheme(){const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';localStorage.setItem('theme',h.dataset.theme);}
+    const savedTheme=localStorage.getItem('theme');if(savedTheme)document.documentElement.dataset.theme=savedTheme;
+
+    // ===== ACCENT COLOR PICKER =====
+    const colorPresets=['#6c63ff','#00d9c0','#ff6b6b','#ffa000','#e91e63','#00bcd4','#4caf50','#ff5722','#9c27b0','#2196f3'];
+    function openColorPicker(){
+      const grid=document.getElementById('colorPresets');
+      grid.innerHTML='';
+      const current=localStorage.getItem('accentColor')||'#6c63ff';
+      colorPresets.forEach(c=>{
+        const div=document.createElement('div');
+        div.className='color-preset'+(c===current?' active':'');
+        div.style.background=c;
+        div.onclick=()=>{applyAccentColor(c);grid.querySelectorAll('.color-preset').forEach(p=>p.classList.remove('active'));div.classList.add('active');};
+        grid.appendChild(div);
+      });
+      document.getElementById('colorModal').classList.add('show');
+    }
+    function closeColorPicker(){document.getElementById('colorModal').classList.remove('show');}
+    function applyAccentColor(color){
+      document.documentElement.style.setProperty('--accent',color);
+      document.querySelector('.color-dot').style.background=color;
+      localStorage.setItem('accentColor',color);
+    }
+    const savedAccent=localStorage.getItem('accentColor');
+    if(savedAccent){applyAccentColor(savedAccent);if(document.getElementById('customColorPicker'))document.getElementById('customColorPicker').value=savedAccent;}
+
+    // ===== NOTIFICATIONS — Fixed for Render/HTTPS/Mobile =====
+    // Register Service Worker first (enables reliable notifications)
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.register('/sw.js').catch(()=>{});
+    }
+
+    function enableNotifications(){
+      // Check support
+      if(!('Notification' in window)){
+        showToastMsg('⚠️ Your browser does not support notifications. Try Chrome or Firefox.');
+        return;
+      }
+      // Check if already denied
+      if(Notification.permission==='denied'){
+        showToastMsg('🔕 Notifications are blocked! Go to: Browser Settings → Privacy → Site Settings → Notifications → Allow for this site.');
+        return;
+      }
+      // Request permission — MUST be from user click (this function is called on button click ✅)
+      Notification.requestPermission().then(permission=>{
+        if(permission==='granted'){
+          localStorage.setItem('notifEnabled','true');
+          const banner=document.getElementById('notifBanner');
+          if(banner) banner.style.display='none';
+          // Send welcome notification via SW if available, fallback to direct
+          sendNotification('NeuralPrep 📚','Notifications enabled! You will get study alerts.');
+          showToastMsg('✅ Notifications enabled successfully!');
+        } else if(permission==='denied'){
+          showToastMsg('🔕 Blocked! Enable in: Browser menu → Settings → Site Settings → Notifications → Allow');
+        } else {
+          showToastMsg('⚠️ Please allow notifications when prompted.');
+        }
+      }).catch(err=>{
+        // Fallback for older browsers
+        showToastMsg('⚠️ Could not enable notifications on this browser. Try Chrome!');
+      });
+    }
+
+    function dismissNotifBanner(){
+      const banner=document.getElementById('notifBanner');
+      if(banner) banner.style.display='none';
+      localStorage.setItem('notifDismissed','true');
+    }
+
+    function sendNotification(title, body){
+      if(!('Notification' in window) || Notification.permission!=='granted') return;
+      // Try Service Worker notification first (works on mobile + background)
+      if('serviceWorker' in navigator){
+        navigator.serviceWorker.ready.then(reg=>{
+          reg.showNotification(title,{body,icon:'/icon.svg',badge:'/icon.svg',vibrate:[200,100,200],tag:'neuralprep'}).catch(()=>{
+            // SW notification failed, try direct
+            try{ new Notification(title,{body}); }catch(e){}
+          });
+        }).catch(()=>{
+          try{ new Notification(title,{body}); }catch(e){}
+        });
+      } else {
+        try{ new Notification(title,{body}); }catch(e){}
+      }
+    }
+
+    function showToastMsg(msg){
+      let t=document.getElementById('toastMsg');
+      if(!t){
+        t=document.createElement('div');t.id='toastMsg';
+        t.style.cssText='position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(0);background:rgba(20,20,40,0.95);color:#e8e9f3;padding:0.75rem 1.5rem;border-radius:12px;font-size:0.85rem;z-index:99999;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.1);text-align:center;max-width:90vw;transition:opacity 0.3s;';
+        document.body.appendChild(t);
+      }
+      t.textContent=msg;t.style.opacity='1';
+      clearTimeout(t._to);t._to=setTimeout(()=>{t.style.opacity='0';},4000);
+    }
+
+    // Auto-hide banner
+    window.addEventListener('DOMContentLoaded',()=>{
+      const b=document.getElementById('notifBanner');
+      if(!b) return;
+      if(!('Notification' in window)||Notification.permission==='granted'||Notification.permission==='denied'||localStorage.getItem('notifDismissed')){
+        b.style.display='none';
+      }
+    });
+
+    // ===== STATE =====
+    let planData=null,chartInstance=null,currentChartType='bar',ttsActive=false,ttsQueue=[];
+
+    function getStatus(p,m){if(p<m*0.45)return'critical';if(p<m*0.75)return'average';return'excellent';}
+    function getStatusLabel(s){return s==='critical'?'🚨 CRITICAL':s==='average'?'🟠 AVERAGE':'🟢 EXCELLENT';}
+    function getColor(s){return s==='critical'?'#ff1744':s==='average'?'#ffa000':'#00e676';}
+
+    function renderScores(predictions){
+      const grid=document.getElementById('scoresGrid');grid.innerHTML='';
+      predictions.forEach((p,i)=>{
+        const status=getStatus(p.predicted,p.maxMark);
+        const card=document.createElement('div');card.className=`score-card ${status}`;
+        card.innerHTML=`<div class="score-dot" style="background:${p.color}"></div><div class="score-subject">${p.subject}</div><div class="score-num" id="cnt-${i}">0</div><div class="score-max">/ ${p.maxMark}</div><div class="score-badge">${getStatusLabel(status)}</div>`;
+        grid.appendChild(card);
+        let c=0;const ti=setInterval(()=>{c=Math.min(c+p.predicted/60,p.predicted);const el=document.getElementById(`cnt-${i}`);if(el)el.textContent=Math.round(c);if(c>=p.predicted)clearInterval(ti);},16);
+      });
+    }
+
+    // ===== COMPARE =====
+    function toggleCompare(){
+      const sec=document.getElementById('compareSection');
+      sec.classList.toggle('show');
+      if(sec.classList.contains('show'))buildCompareTable();
+    }
+    function buildCompareTable(){
+      const predictions=[...planData.predictions].sort((a,b)=>(b.predicted/b.maxMark)-(a.predicted/a.maxMark));
+      const tbody=document.getElementById('compareBody');tbody.innerHTML='';
+      predictions.forEach((p,i)=>{
+        const pct=Math.round((p.predicted/p.maxMark)*100);
+        const status=getStatus(p.predicted,p.maxMark);
+        const color=getColor(status);
+        const rankClass=i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'';
+        const row=document.createElement('tr');
+        row.innerHTML=`
+          <td><span class="rank-badge ${rankClass}">${i+1}</span></td>
+          <td><span style="display:inline-flex;align-items:center;gap:0.4rem"><span style="width:8px;height:8px;border-radius:50%;background:${p.color};display:inline-block"></span>${p.subject}</span></td>
+          <td><strong style="color:${color}">${p.predicted}/${p.maxMark}</strong></td>
+          <td style="min-width:120px"><div style="font-size:0.78rem;color:var(--muted);margin-bottom:2px">${pct}%</div><div class="compare-bar" style="width:${pct}%;background:${color}"></div></td>
+          <td><span style="color:${color};font-size:0.78rem;font-weight:600">${getStatusLabel(status)}</span></td>`;
+        tbody.appendChild(row);
+      });
+    }
+
+    // ===== CHART =====
+    function switchChart(type){
+      currentChartType=type;
+      ['bar','radar','doughnut'].forEach(t=>{
+        const btn=document.getElementById(`btn${t.charAt(0).toUpperCase()+t.slice(1)}`);
+        if(btn){btn.style.background=t===type?'var(--accent)':'var(--surface)';btn.style.color=t===type?'#fff':'var(--muted)';btn.style.border=t===type?'none':'1px solid var(--border)';}
+      });
+      renderChart(planData.predictions);
+    }
+
+    function renderChart(predictions){
+      if(chartInstance)chartInstance.destroy();
+      const ctx=document.getElementById('scoreChart').getContext('2d');
+      const isDark=document.documentElement.dataset.theme!=='light';
+      const labels=predictions.map(p=>p.subject);
+      const data=predictions.map(p=>p.predicted);
+      const bgColors=predictions.map(p=>{const s=getStatus(p.predicted,p.maxMark);return s==='critical'?'rgba(255,23,68,0.7)':s==='average'?'rgba(255,160,0,0.7)':'rgba(0,230,118,0.7)';});
+      const borderColors=predictions.map(p=>getColor(getStatus(p.predicted,p.maxMark)));
+      const max=predictions[0]?.maxMark||100;
+
+      const configs={
+        bar:{type:'bar',data:{labels,datasets:[{label:'Predicted',data,backgroundColor:bgColors,borderColor:borderColors,borderWidth:2,borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:1000,easing:'easeOutBounce'},plugins:{legend:{display:false}},scales:{y:{max,grid:{color:isDark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.05)'},ticks:{color:'#6b6d8a'}},x:{grid:{display:false},ticks:{color:'#6b6d8a'}}}}},
+        radar:{type:'radar',data:{labels,datasets:[{label:'Performance %',data:predictions.map(p=>Math.round((p.predicted/p.maxMark)*100)),backgroundColor:'rgba(108,99,255,0.2)',borderColor:'rgba(108,99,255,0.8)',pointBackgroundColor:borderColors,pointRadius:5,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:0,max:100,ticks:{color:'#6b6d8a',stepSize:20},grid:{color:'rgba(255,255,255,0.06)'},pointLabels:{color:isDark?'#e8e9f3':'#0d0e1f',font:{size:11}}}},plugins:{legend:{display:false}}}},
+        doughnut:{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:bgColors,borderColor:borderColors,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:1000},plugins:{legend:{position:'right',labels:{color:isDark?'#e8e9f3':'#0d0e1f',font:{size:11},padding:12}}}}}
+      };
+      chartInstance=new Chart(ctx,configs[currentChartType]);
+    }
+
+    // ===== ROADMAP =====
+    function generateTimeSlots(){const s=[];for(let h=0;h<24;h++)for(let m of[0,30]){const d=new Date(2000,0,1,h,m);s.push(d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true}));}return s;}
+    const slots=generateTimeSlots();
+    ['startTime','endTime'].forEach(id=>{const sel=document.getElementById(id);slots.forEach(s=>sel.add(new Option(s,s)));});
+
+    /* rebuildRoadmap removed — using rebuildTimetable */
+
+    // ===== TEXT TO SPEECH =====
+    let ttsUtterance=null;
+    function toggleTTS(){
+      if(ttsActive){stopTTS();return;}
+      startTTS();
+    }
+    function startTTS(){
+      if(!('speechSynthesis' in window)){alert('Your browser does not support Text to Speech.');return;}
+      const items=document.querySelectorAll('.roadmap-item');
+      if(items.length===0)return;
+      ttsActive=true;
+      const btn=document.getElementById('ttsBtn');
+      btn.classList.add('speaking');btn.textContent='⏹ Stop';
+      document.getElementById('ttsBar').classList.add('show');
+      let idx=0;
+      function readNext(){
+        if(idx>=items.length||!ttsActive){stopTTS();return;}
+        const item=items[idx];
+        const subject=item.dataset.subject||'';
+        const score=item.dataset.score||'';
+        const time=item.dataset.time||'';
+        const topics=item.dataset.topics||'';
+        const text=`Subject: ${subject}. Predicted score: ${score}. Study time: ${time}. Topics: ${topics}.`;
+        document.getElementById('ttsCurrentSubject').textContent=`Reading: ${subject}`;
+        document.getElementById('ttsProgressFill').style.width=`${((idx+1)/items.length)*100}%`;
+        ttsUtterance=new SpeechSynthesisUtterance(text);
+        ttsUtterance.rate=0.9;ttsUtterance.pitch=1;
+        ttsUtterance.onend=()=>{idx++;setTimeout(readNext,500);};
+        ttsUtterance.onerror=()=>{idx++;readNext();};
+        window.speechSynthesis.speak(ttsUtterance);
+        idx++;
+      }
+      // Intro
+      const intro=new SpeechSynthesisUtterance(`Here is your personalized study roadmap from NeuralPrep.`);
+      intro.onend=()=>{idx=0;readNext();};
+      window.speechSynthesis.speak(intro);
+    }
+    function stopTTS(){
+      ttsActive=false;
+      window.speechSynthesis?.cancel();
+      const btn=document.getElementById('ttsBtn');
+      if(btn){btn.classList.remove('speaking');btn.textContent='🔊 Read Aloud';}
+      document.getElementById('ttsBar').classList.remove('show');
+    }
+
+    // ===== SHARE CARD =====
+    function openShareCard(){
+      const predictions=planData.predictions;
+      const cfg=planData.config;
+      document.getElementById('scTitle').textContent=`My ${cfg?.examMode==='mid'?'Mid Exam':'Semester Exam'} Study Plan`;
+      document.getElementById('scSubtitle').textContent=`${cfg?.diffLevel?.charAt(0).toUpperCase()+cfg?.diffLevel?.slice(1)} Mode · ${predictions.length} Subjects`;
+      const scoresDiv=document.getElementById('scScores');scoresDiv.innerHTML='';
+      predictions.forEach(p=>{
+        const status=getStatus(p.predicted,p.maxMark);
+        const emoji=status==='critical'?'🚨':status==='average'?'🟠':'🟢';
+        const div=document.createElement('div');div.className='sc-score-item';
+        div.innerHTML=`${emoji} ${p.subject}: <span>${p.predicted}/${p.maxMark}</span>`;
+        scoresDiv.appendChild(div);
+      });
+      document.getElementById('shareOverlay').classList.add('show');
+    }
+    function closeShareCard(){document.getElementById('shareOverlay').classList.remove('show');}
+    async function downloadShareCard(){
+      const card=document.getElementById('shareCard');
+      try{
+        const canvas=await html2canvas(card,{backgroundColor:null,scale:2});
+        const link=document.createElement('a');
+        link.download='NeuralPrep-Results.png';
+        link.href=canvas.toDataURL('image/png');
+        link.click();
+      } catch(e){alert('Could not generate image. Try screenshot instead.');}
+    }
+
+    // ===== WHATSAPP SHARE =====
+    function shareWhatsApp(){
+      const predictions=planData.predictions;
+      let msg=`🎓 *My NeuralPrep Study Plan*\n\n`;
+      predictions.forEach(p=>{
+        const s=getStatus(p.predicted,p.maxMark);
+        const emoji=s==='critical'?'🚨':s==='average'?'🟠':'🟢';
+        msg+=`${emoji} *${p.subject}*: ${p.predicted}/${p.maxMark}\n`;
+      });
+      msg+=`\n📱 Generated by NeuralPrep — Smart Exam Scheduler`;
+      const url=`https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url,'_blank');
+    }
+
+    // ===== ALERT =====
+    function renderAlert(predictions){
+      const maxMark=predictions[0]?.maxMark||100;
+      const critical=predictions.filter(p=>getStatus(p.predicted,maxMark)==='critical');
+      const banner=document.getElementById('alertBanner');
+      const quoteEl=document.getElementById('resultQuote');
+      if(critical.length>0){
+        banner.className='alert-banner danger';
+        banner.innerHTML=`<div style="font-size:1.3rem">⚠️</div><div><div>Focus Required — Critical Subjects Detected</div><div class="alert-subjects">${critical.map(p=>p.subject).join(', ')}</div></div>`;
+        quoteEl.innerHTML=`💬 <em>"Don't panic — every expert was once a beginner. Focus on these subjects now!" 💪</em>`;
+        sendNotification('NeuralPrep ⚠️',`Critical subjects: ${critical.map(p=>p.subject).join(', ')}. Focus now!`);
+      } else {
+        banner.className='alert-banner success';
+        banner.innerHTML=`<div style="font-size:1.3rem">✅</div><div>Great Performance! You're on track across all subjects.</div>`;
+        quoteEl.innerHTML=`💬 <em>"Outstanding! Your hard work is paying off. Keep this momentum!" 🌟</em>`;
+        sendNotification('NeuralPrep ✅','Great performance! Your study plan is ready.');
+      }
+    }
+
+    // ===== PDF =====
+    async function downloadPDF(){
+      const{jsPDF}=window.jspdf;const doc=new jsPDF();
+      const predictions=planData.predictions;const cfg=planData.config;
+      let y=20;
+      doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(108,99,255);doc.text('NeuralPrep — Study Roadmap',20,y);y+=12;
+      doc.setFontSize(10);doc.setTextColor(120,120,140);doc.setFont('helvetica','normal');
+      doc.text(`Generated: ${new Date().toLocaleDateString()} | Mode: ${(cfg?.examMode||'').toUpperCase()} | Difficulty: ${(cfg?.diffLevel||'').toUpperCase()}`,20,y);y+=15;
+      doc.setFontSize(13);doc.setFont('helvetica','bold');doc.setTextColor(40,40,60);doc.text('Predicted Scores',20,y);y+=8;
+      doc.setFontSize(10);doc.setFont('helvetica','normal');
+      predictions.forEach(p=>{const s=getStatus(p.predicted,p.maxMark);const e=s==='critical'?'[CRITICAL]':s==='average'?'[AVERAGE]':'[EXCELLENT]';doc.text(`• ${p.subject}: ${p.predicted}/${p.maxMark}  ${e}`,24,y);y+=7;});
+      y+=8;doc.setFontSize(13);doc.setFont('helvetica','bold');doc.setTextColor(40,40,60);doc.text('Study Schedule',20,y);y+=8;doc.setFontSize(10);doc.setFont('helvetica','normal');
+      document.querySelectorAll('.roadmap-item').forEach(item=>{
+        if(y>270){doc.addPage();y=20;}
+        doc.setFont('helvetica','bold');doc.setTextColor(60,60,80);doc.text(`${item.dataset.subject} — ${item.dataset.time}`,24,y);y+=6;
+        doc.setFont('helvetica','normal');doc.setTextColor(120,120,140);
+        const topics=item.dataset.topics||'';doc.text(topics.substring(0,80),28,y);y+=5;
+        doc.text(`Predicted: ${item.dataset.score}`,28,y);y+=9;
+      });
+      doc.save('NeuralPrep_StudyRoadmap.pdf');
+    }
+
+
+    // ===== SMART TIMETABLE (replaces Study Roadmap) =====
+    let ttView = 'daily';
+    let ttPlanData = null;
+
+    function switchTTView(view) {
+      ttView = view;
+      const ids = ['tvDaily','tvDeadline','tvHourly'];
+      const views = ['daily','deadline','hourly'];
+      ids.forEach((id,i) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (views[i] === view) {
+          el.style.background = 'linear-gradient(135deg,var(--accent),#9b59b6)';
+          el.style.color = '#fff';
+        } else {
+          el.style.background = 'transparent';
+          el.style.color = 'var(--muted)';
+        }
+      });
+      const examDateInput = document.getElementById('ttExamDate');
+      if (examDateInput) examDateInput.style.display = view === 'deadline' ? 'block' : 'none';
+      rebuildTimetable();
+    }
+
+    function minsToTimeStr(mins) {
+      let h = Math.floor(mins / 60) % 24, m = mins % 60;
+      const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${ap}`;
+    }
+
+    function getTTStatus(predicted, maxMark) {
+      if (predicted < maxMark * 0.45) return 'critical';
+      if (predicted < maxMark * 0.75) return 'average';
+      return 'excellent';
+    }
+
+    function getTTWeights(predictions) {
+      const raw = predictions.map(p => {
+        const s = getTTStatus(p.predicted, p.maxMark);
+        return s === 'critical' ? 3.0 : s === 'average' ? 2.0 : 1.0;
+      });
+      const total = raw.reduce((a,b) => a+b, 0);
+      return raw.map(w => w / total);
+    }
+
+    function rebuildTimetable() {
+      if (!ttPlanData) return;
+      const predictions = ttPlanData.predictions;
+      const weights = getTTWeights(predictions);
+      const startSel = document.getElementById('startTime');
+      const endSel = document.getElementById('endTime');
+      if (!startSel || !endSel) return;
+
+      const parseTime = s => {
+        if (!s) return 9*60;
+        const [time, ampm] = s.split(' ');
+        let [h, m] = time.split(':').map(Number);
+        if (ampm === 'PM' && h !== 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        return h * 60 + m;
+      };
+
+      const startMins = parseTime(startSel.value);
+      const endMins = parseTime(endSel.value) || startMins + 13*60;
+      const totalMins = Math.max(endMins - startMins, 60);
+      const output = document.getElementById('ttOutput');
+      if (!output) return;
+
+      if (ttView === 'daily') buildDailyTT(predictions, weights, startMins, totalMins, output);
+      else if (ttView === 'deadline') buildDeadlineTT(predictions, weights, totalMins, output);
+      else if (ttView === 'hourly') buildHourlyTT(predictions, weights, startMins, totalMins, output);
+    }
+
+    function buildDailyTT(predictions, weights, startMins, totalMins, output) {
+      const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const today = new Date();
+      output.innerHTML = '';
+      for (let d = 0; d < 7; d++) {
+        const date = new Date(today); date.setDate(today.getDate() + d);
+        const dayName = DAYS[date.getDay()];
+        const dateStr = date.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+        const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+        let cur = startMins;
+
+        const row = document.createElement('div');
+        row.className = 'tt-day-row';
+        let sessHTML = '';
+
+        const activePreds = isWeekend
+          ? [...predictions].sort((a,b) => a.predicted - b.predicted).slice(0, 2)
+          : predictions;
+        const activeWeights = isWeekend
+          ? getTTWeights(activePreds)
+          : weights;
+
+        activePreds.forEach((p, i) => {
+          const idx = isWeekend ? predictions.indexOf(p) : i;
+          const sessionMins = Math.round((isWeekend ? activeWeights[i] * 0.5 : weights[idx]) * totalMins);
+          const hrs = Math.round(sessionMins/60 * 10) / 10;
+          const s = getTTStatus(p.predicted, p.maxMark);
+          sessHTML += `<div class="tt-session ${s}">
+            <div class="tt-subj">${p.subject}</div>
+            <div class="tt-time">${minsToTimeStr(cur)}</div>
+            <div class="tt-hrs">${hrs}h${isWeekend?' revision':''}</div>
+          </div>`;
+          cur += sessionMins + 15;
+        });
+
+        if (isWeekend) sessHTML += `<div class="tt-session" style="flex:1;min-width:80px;justify-content:center;align-items:center;display:flex;color:var(--muted);font-size:0.75rem;">☀️ Light day</div>`;
+
+        row.innerHTML = `<div class="tt-day-label"><div class="tt-day-name">${dayName}</div><div class="tt-day-date">${dateStr}</div></div><div class="tt-sessions">${sessHTML}</div>`;
+        output.appendChild(row);
+      }
+    }
+
+    function buildDeadlineTT(predictions, weights, totalMins, output) {
+      const examDateEl = document.getElementById('ttExamDate');
+      const examDate = examDateEl && examDateEl.value ? new Date(examDateEl.value) : new Date(Date.now() + 14*86400000);
+      const today = new Date(); today.setHours(0,0,0,0);
+      const daysLeft = Math.max(1, Math.ceil((examDate - today) / 86400000));
+      const studyDays = Math.round(daysLeft * 0.85);
+      const totalHrsAvail = (totalMins/60) * studyDays;
+      const max = predictions[0]?.maxMark || 100;
+
+      const sorted = [...predictions].map((p,i) => ({...p, weight:weights[i]}))
+        .sort((a,b) => b.weight - a.weight);
+
+      output.innerHTML = `<div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.7rem 1rem;text-align:center;flex:1;min-width:80px;"><div style="font-family:Syne,sans-serif;font-weight:800;font-size:1.3rem;color:var(--accent)">${daysLeft}</div><div style="font-size:0.7rem;color:var(--muted)">Days Left</div></div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.7rem 1rem;text-align:center;flex:1;min-width:80px;"><div style="font-family:Syne,sans-serif;font-weight:800;font-size:1.3rem;color:var(--accent2)">${studyDays}</div><div style="font-size:0.7rem;color:var(--muted)">Study Days</div></div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.7rem 1rem;text-align:center;flex:1;min-width:80px;"><div style="font-family:Syne,sans-serif;font-weight:800;font-size:1.3rem;color:var(--accent3)">${Math.round(totalHrsAvail)}h</div><div style="font-size:0.7rem;color:var(--muted)">Total Hours</div></div>
+      </div>` + sorted.map((p,i) => {
+        const totalHrs = Math.round(p.weight * totalHrsAvail * 10) / 10;
+        const dailyHrs = Math.round(totalHrs / studyDays * 10) / 10;
+        const pct = Math.round(p.predicted / max * 100);
+        const s = getTTStatus(p.predicted, max);
+        const col = s==='critical'?'var(--danger)':s==='average'?'var(--warning)':'var(--success)';
+        const icon = i===0?'🚨':i===1?'⚠️':i===2?'📌':'✅';
+        return `<div class="tt-deadline-item ${s}">
+          <div class="tt-rank">${icon}</div>
+          <div class="tt-dl-info">
+            <div class="tt-dl-subj">${p.subject}</div>
+            <div class="tt-dl-meta">${dailyHrs}h/day · ${pct}% predicted · ${s.toUpperCase()}</div>
+            <div class="tt-dl-bar"><div class="tt-dl-bar-fill" style="width:${pct}%;background:${col}"></div></div>
+          </div>
+          <div class="tt-dl-right"><div class="tt-dl-hrs">${totalHrs}h</div><div style="font-size:0.66rem;color:var(--muted)">total</div></div>
+        </div>`;
+      }).join('');
+    }
+
+    function buildHourlyTT(predictions, weights, startMins, totalMins, output) {
+      const endMins = startMins + totalMins;
+      const SLOT = 60;
+      const schedule = [];
+      let cur = startMins;
+      predictions.forEach((p, i) => {
+        const sessionMins = Math.round(weights[i] * totalMins);
+        schedule.push({subject:p.subject, start:cur, end:cur+sessionMins, status:getTTStatus(p.predicted,p.maxMark)});
+        cur += sessionMins;
+        if (i < predictions.length-1) { schedule.push({subject:'Break',start:cur,end:cur+15,status:'break'}); cur+=15; }
+      });
+
+      output.innerHTML = '';
+      for (let m = startMins; m < Math.min(endMins+SLOT, startMins+totalMins+60); m += SLOT) {
+        const h = Math.floor(m/60)%24, min = m%60;
+        const ap = h>=12?'PM':'AM'; const h12 = h%12||12;
+        const timeStr = `${String(h12).padStart(2,'0')}:${String(min).padStart(2,'0')} ${ap}`;
+        const slotEnd = m + SLOT;
+        let barHTML = '';
+        schedule.forEach(s => {
+          const os = Math.max(s.start, m), oe = Math.min(s.end, slotEnd);
+          if (oe > os) {
+            const pct = Math.round((oe-os)/SLOT*100);
+            const cls = s.status==='break'?'break-seg':s.status;
+            const lbl = pct > 18 ? s.subject.substring(0,10) : '';
+            barHTML += `<div class="tt-seg ${cls}" style="width:${pct}%" title="${s.subject}">${lbl}</div>`;
+          }
+        });
+        const row = document.createElement('div');
+        row.className = 'tt-hour-row';
+        row.innerHTML = `<div class="tt-hour-lbl">${timeStr}</div><div class="tt-hour-bar">${barHTML}</div>`;
+        output.appendChild(row);
+      }
+    }
+
+    function exportTimetablePDF() {
+      if (!ttPlanData) { showToastMsg('⚠️ No timetable to export!'); return; }
+      const {jsPDF} = window.jspdf;
+      const doc = new jsPDF();
+      let y = 20;
+      doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(108,99,255);
+      doc.text('NeuralPrep — Smart Timetable', 20, y); y+=12;
+      doc.setFontSize(10); doc.setTextColor(120,120,140); doc.setFont('helvetica','normal');
+      doc.text(`Generated: ${new Date().toLocaleDateString()} | View: ${ttView.toUpperCase()}`, 20, y); y+=12;
+      doc.setFontSize(12); doc.setFont('helvetica','bold'); doc.setTextColor(40,40,60);
+      doc.text('Subject Allocation:', 20, y); y+=8;
+      doc.setFontSize(10); doc.setFont('helvetica','normal');
+      const weights = getTTWeights(ttPlanData.predictions);
+      const sm = document.getElementById('startTime')?.value || '09:00 AM';
+      const em = document.getElementById('endTime')?.value || '10:00 PM';
+      ttPlanData.predictions.forEach((p, i) => {
+        const hrs = Math.round(weights[i] * 13 * 10) / 10;
+        const s = getTTStatus(p.predicted, p.maxMark).toUpperCase();
+        if (y > 270) { doc.addPage(); y = 20; }
+        doc.text(`• ${p.subject}: ~${hrs}h/day — ${p.predicted}/${p.maxMark} [${s}]`, 24, y); y+=7;
+      });
+      doc.save('NeuralPrep_Timetable.pdf');
+    }
+
+    // ===== INIT =====
+    window.addEventListener('load',()=>{
+      const raw=sessionStorage.getItem('planResult');
+      if(!raw){window.location.href='planner.html';return;}
+      planData=JSON.parse(raw);
+      const cfg=planData.config;
+      document.getElementById('planSubtitle').textContent=`${cfg?.examMode==='mid'?'Mid Exam':'Semester Exam'} · ${(cfg?.diffLevel||'').charAt(0).toUpperCase()+(cfg?.diffLevel||'').slice(1)} mode · ${planData.predictions.length} subjects`;
+      const startSel=document.getElementById('startTime'),endSel=document.getElementById('endTime');
+      if(cfg?.startTime)startSel.value=cfg.startTime;if(cfg?.endTime)endSel.value=cfg.endTime;
+      renderScores(planData.predictions);
+      renderChart(planData.predictions);
+      renderAlert(planData.predictions);
+      rebuildTimetable();
+      // Hide notif banner if permission already granted/denied
+      if(!('Notification' in window)||Notification.permission==='granted'||Notification.permission==='denied'||localStorage.getItem('notifDismissed')){
+        document.getElementById('notifBanner').style.display='none';
+      }
+      setTimeout(()=>{
+        document.getElementById('loadingScreen').style.opacity='0';
+        document.getElementById('loadingScreen').style.transition='opacity 0.4s';
+        setTimeout(()=>{document.getElementById('loadingScreen').style.display='none';document.getElementById('mainContent').style.display='block';},400);
+      },1000);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "NeuralPrep — Smart Exam Scheduler",
+  "short_name": "NeuralPrep",
+  "description": "AI-powered personalized exam preparation scheduler",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05060f",
+  "theme_color": "#6c63ff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "screenshots": [
+    {
+      "src": "/index.html",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "label": "Home Screen"
+    }
+  ]
+}
